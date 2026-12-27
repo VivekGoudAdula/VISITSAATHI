@@ -1,6 +1,6 @@
 # VisitSaathi
 
-A repair-visit calling agent for a dispatcher with 10 mock visits, 3 technicians and 4 waitlisted customers. **Agent 1** runs a simulated keypad conversation through FastAPI and LangGraph. No phone numbers, API keys or paid services are required.
+VisitSaathi confirms repair visits and collects an appliance problem, landmark and preferred window in English, Hindi or Hinglish. Two LangGraph agents share a FastAPI session. The local demo has 10 fictional visits, 3 technicians and 4 waitlisted customers. This milestone ends at handoff to dispatch. It does not place real calls or schedule technicians.
 
 ## Run locally
 
@@ -19,7 +19,23 @@ In a second terminal, run the simulator or open the [interactive API](http://127
 .\.venv\Scripts\python.exe backend/demo.py
 ```
 
-Choose visit 1, type `7`, then `1`. The agent repeats the menu, accepts the confirmation and returns a call history link. The confirmation records customer intent. Details and final dispatch are separate steps.
+Choose an available visit and try these replies in sequence.
+
+| Reply | What to look for |
+| --- | --- |
+| `7`, then `1` | One retry, then the first repair question |
+| `What is the inspection fee?` | The mock fee, its FAQ source ID and the same pending question |
+| `फ्रिज ठंडा नहीं कर रहा है, मंदिर के पास, दो से चार बजे` | All three fields and a read-back of 14:00–16:00 |
+| `2`, then `4 to 6 pm` | Correct just the time and keep the landmark and problem |
+| `1` | Approve the request and hand it to the decision stage |
+
+### Extraction modes
+
+**Local demo** runs when `GROQ_API_KEY` is empty. This is a rule-based parser. Use one detail per turn or comma-separated phrases as in the [10 JSONL examples](backend/data/examples.jsonl). It supports the four demo windows and a small vocabulary. The simulator labels extracted data with its source.
+
+**Groq** uses LangChain prompts and structured output. Copy `.env.example` to `.env` if needed, set `GROQ_API_KEY`, then restart the API. The default model is `openai/gpt-oss-20b`. Mock customer replies are sent to Groq in this mode. A timeout, invalid response or invented text fragment routes to review. Keep keys out of Git.
+
+The [FAQ and price list](backend/data/faq.json) contains fictional service terms. Local retrieval matches bilingual phrases. With Groq enabled, the model checks whether the retrieved passage answers the question. The agent quotes the approved answer, records its source ID and resumes collection. A total repair quote has no source and requires a person.
 
 ## Calling rules
 
@@ -36,21 +52,22 @@ Choose visit 1, type `7`, then `1`. The agent repeats the menu, accepts the conf
 | `no_answer` | no_answer | Keep unconfirmed and allow a later attempt |
 | “Do not call me again” | opt_out | Suppress future attempts for that customer |
 
-The graph recognizes common English, Hindi and Roman Hindi opt-out phrases. The rest of this menu uses explicit keypad and call-status inputs. Downstream routes are saved for the next agents. Live calling, speech, detail extraction and automatic scheduling are planned in the [implementation plan](docs/implementation-plan.md).
+The [conversation graph](backend/app/graph.py) checks for urgent reports and opt-outs on every active turn. If both occur it records both flags and suppresses future calls. Saying “I will not be home” pauses the request until the customer chooses cancellation or rescheduling. Vague times need clarification. Two consecutive unclear attempts trigger human review.
 
 ## API
 
 1. `GET /visits` lists the mock visits.
 2. `POST /visits/1/calls` starts or resumes the menu and returns the current turn and call ID.
 3. `POST /calls/{call_id}/turns` accepts JSON such as `{"turn": 1, "reply": "7"}`. For a new reply, increment the turn. To retry a request, reuse the same turn and payload.
-4. `GET /calls/{call_id}` returns the recorded history, beginning with the prompt at turn 0.
+4. Use the same endpoint while the route is `menu` or `details`. The response includes `context.details`, the next expected input, and whether the customer approved the request.
+5. `GET /calls/{call_id}` returns the recorded history, beginning with the prompt at turn 0.
 
 A repeated request returns its original response, even after the menu closes. A conflicting reply or an out-of-order turn returns HTTP 409. A second real press of the same key uses a new turn and counts toward the retry limit.
 
 ## Storage
 
 - **PostgreSQL** keeps the [relational schema](backend/app/db/schema.sql), contact preferences, visit status, attempts and turn history. Row locks and unique indexes protect active calls, turn numbers and technician slots.
-- **MongoDB** stores one transcript document per turn so later agents can add extraction and decision fields. If a write fails, the PostgreSQL row stays pending. The next call action or application startup retries the copy using the same document ID.
+- **MongoDB** stores one transcript document per turn with the extracted JSON, FAQ evidence and handoff flags. PostgreSQL checkpoints the same turn context for restart and retry. If a MongoDB write fails, the next call action or startup retries the copy using the same document ID.
 - The [mock seed](backend/app/db/seed.sql) sets dates relative to tomorrow in India when first loaded. Database volumes persist across restarts. Running the seed again preserves existing visits and opt-outs.
 
 Use `docker compose stop` to stop both services. Local defaults are in [.env.example](.env.example). For optional LangSmith traces, copy it to `.env`, set your key and enable tracing for mock conversations only. Keep this development API local.
@@ -64,6 +81,6 @@ Set-Location backend
 ..\.venv\Scripts\python.exe -m pytest -q
 ```
 
-For graph tests without Docker, append `tests/test_calling.py` to the pytest command.
+For tests without Docker, append `--ignore=tests/test_api.py` to the pytest command. Tests use a mock HTTP transport for Groq, including timeout and malformed-output cases. A real provider check requires a configured key and the simulator.
 
-[Booking platform integration design (PDF)](output/pdf/visit-saathi-integration.pdf)
+[Implementation plan](docs/implementation-plan.md) · [Booking platform integration design (PDF)](output/pdf/visit-saathi-integration.pdf)

@@ -49,3 +49,6 @@ CREATE TABLE IF NOT EXISTS call_responses (
     archived boolean NOT NULL DEFAULT false,
     PRIMARY KEY (call_id, turn)
 );
+
+-- Also upgrades an existing Agent 1 database without clearing history.
+ALTER TABLE call_responses ADD COLUMN IF NOT EXISTS context jsonb NOT NULL DEFAULT '{}';

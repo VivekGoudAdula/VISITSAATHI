@@ -8,10 +8,12 @@ from uuid import UUID, uuid4
 import psycopg
 from fastapi import HTTPException
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
-from ..agents.calling import MENU, Turn, calling_graph
+from ..agents.calling import MENU, Turn
+from ..graph import conversation
 
 SQL_DIR = Path(__file__).parent
 DEFAULT_DSN = "postgresql://saathi:local_demo@127.0.0.1:55432/visits"
@@ -42,7 +44,7 @@ class Store:
             with self.connect() as db:
                 rows = db.execute("""
                     SELECT c.visit_id, r.call_id::text, r.turn, r.reply,
-                           r.message, r.outcome, r.route, r.created_at
+                           r.message, r.outcome, r.route, r.created_at, r.context
                     FROM call_responses r JOIN calls c ON r.call_id = c.id
                     WHERE NOT archived ORDER BY r.created_at
                 """).fetchall()
@@ -67,7 +69,7 @@ class Store:
     def history(self, call_id: UUID):
         with self.connect() as db:
             rows = db.execute("""
-                SELECT call_id, turn, reply, message, outcome, route, created_at
+                SELECT call_id, turn, reply, message, outcome, route, created_at, context
                 FROM call_responses WHERE call_id=%s ORDER BY turn
             """, (call_id,)).fetchall()
             if not rows:
@@ -84,13 +86,13 @@ class Store:
                 raise HTTPException(404, "Visit not found")
             if visit["do_not_call"]:
                 raise HTTPException(409, "Customer opted out")
-            if visit["status"] not in {"pending", "no_answer"}:
-                raise HTTPException(409, "This visit already has a response")
             active = db.execute(
                 "SELECT id FROM calls WHERE visit_id=%s AND NOT closed", (visit_id,)
             ).fetchone()
             if active:
                 return active["id"]
+            if visit["status"] not in {"pending", "no_answer", "confirmed", "reschedule"}:
+                raise HTTPException(409, "This visit already has a response")
             call_id = uuid4()
             db.execute("INSERT INTO calls (id, visit_id) VALUES (%s,%s)", (call_id, visit_id))
             db.execute("""
@@ -109,7 +111,7 @@ class Store:
             if not call:
                 raise HTTPException(404, "Call not found")
             previous = db.execute("""
-                SELECT turn, reply FROM call_responses WHERE call_id=%s ORDER BY turn
+                SELECT turn, reply, context FROM call_responses WHERE call_id=%s ORDER BY turn
             """, (call_id,)).fetchall()
             if event.turn < len(previous):
                 if previous[event.turn]["reply"] != event.reply:
@@ -118,18 +120,24 @@ class Store:
             if call["closed"] or call["do_not_call"] or event.turn != len(previous):
                 raise HTTPException(409, "Call closed or turn out of order")
 
-            result = calling_graph.invoke(
-                event.model_dump(), config={"configurable": {"thread_id": str(call_id)}}
+            result = conversation.invoke(
+                {**event.model_dump(), "context": previous[-1]["context"]},
+                config={"configurable": {"thread_id": str(call_id)}},
             )
             outcome, route = result["outcome"], result["route"]
+            context = result["context"]
             db.execute("""
-                INSERT INTO call_responses (call_id, turn, reply, outcome, route, message)
-                VALUES (%s, %s, %s, %s, %s, %s)
-            """, (call_id, event.turn, event.reply, outcome, route, result["message"]))
+                INSERT INTO call_responses (call_id, turn, reply, outcome, route, message, context)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """, (call_id, event.turn, event.reply, outcome, route, result["message"], Jsonb(context)))
             if route == "menu":
                 return
-            if outcome == "opt_out":
+            if context.get("do_not_call"):
                 db.execute("UPDATE customers SET do_not_call=true WHERE id=%s", (call["customer_id"],))
-            status = "needs_review" if route == "human" else outcome
+            if route == "details":
+                status = "awaiting_choice" if context["expected"] == "choice" else "collecting"
+            else:
+                status = "needs_review" if route == "human" else outcome
             db.execute("UPDATE visits SET status=%s WHERE id=%s", (status, call["visit_id"]))
-            db.execute("UPDATE calls SET closed=true WHERE id=%s", (call_id,))
+            if route != "details":
+                db.execute("UPDATE calls SET closed=true WHERE id=%s", (call_id,))

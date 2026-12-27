@@ -1,5 +1,7 @@
 """Try the calling agent against a running local API."""
 
+import json
+
 import httpx
 
 
@@ -10,8 +12,13 @@ def simulate(client: httpx.Client) -> None:
     visit_id = int(input("Visit number: "))
     event = client.post(f"/visits/{visit_id}/calls").raise_for_status().json()
     endpoint = f"/calls/{event['call_id']}/turns"
-    print("Use a keypad digit, silence, no_answer or an opt-out phrase.")
-    while event["route"] == "menu":
+    print("Use the keypad, then describe the issue, landmark and time.")
+    while event["route"] in {"menu", "details"}:
+        ctx = event["context"]
+        if ctx.get("engine"):
+            print(ctx["engine"], json.dumps(ctx["details"], ensure_ascii=False))
+        if ctx.get("faq_id"):
+            print("FAQ:", ctx["faq_id"])
         print(event["message"])
         body = {"turn": event["turn"] + 1, "reply": input("Customer: ")}
         event = client.post(endpoint, json=body).raise_for_status().json()

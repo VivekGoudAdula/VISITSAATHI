@@ -13,6 +13,7 @@ from pymongo.errors import AutoReconnect
 from app.agents.calling import MENU
 from app.db.store import DEFAULT_DSN, DEFAULT_MONGO, Store
 from app.main import create_app
+from demo import simulate
 
 
 @pytest.fixture(scope="module")
@@ -112,7 +113,9 @@ def test_conflicting_and_invalid_events(api):
     assert answer(client, call, "1", 2).status_code == 409
     assert answer(client, call, "3").json()["outcome"] == "reschedule"
     assert answer(client, call, "2").status_code == 409
-    assert answer(client, call, "1", 2).status_code == 409
+    assert answer(client, call, "1", 2).json()["outcome"] == "clarify"
+    assert answer(client, call, "cancel", 3).json()["outcome"] == "cancelled"
+    assert answer(client, call, "1", 4).status_code == 409
     assert client.post("/visits/999/calls").status_code == 404
     assert answer(client, uuid4(), "1").status_code == 404
 
@@ -131,3 +134,57 @@ def test_recover_transcript_after_mongo_failure(api, monkeypatch):
     assert store.transcripts.count_documents({"call_id": call}) == 1
     assert answer(client, call, "1").json() == saved
     assert store.transcripts.count_documents({"call_id": call}) == 2
+
+
+def test_resume_details_and_archive_approval(api):
+    client, store = api
+    call = start(client, 8)
+    assert answer(client, call, "3").json()["route"] == "details"
+    saved = answer(client, call, "Washer stopped spinning", 2).json()
+    assert client.post("/visits/8/calls").json() == saved
+    assert answer(client, call, "What is the inspection fee?", 3).json()["context"]["faq_id"]
+    readback = answer(client, call, "मंदिर के पास, दो से चार बजे", 4).json()
+    assert readback["outcome"] == "readback"
+    assert readback["context"]["request"] == "reschedule"
+    assert client.get("/visits").json()[7]["status"] == "collecting"
+    confirmed = answer(client, call, "1", 5).json()
+    assert confirmed["route"] == "decision"
+    assert answer(client, call, "1", 5).json() == confirmed
+    doc = store.transcripts.find_one({"call_id": call, "turn": 5})
+    assert doc["context"]["approved"]
+    assert doc["context"]["details"]["preferred_slot"] == "14:00-16:00"
+    assert len(client.get(f"/calls/{call}").json()) == 6
+
+
+def test_combined_risk_and_opt_out_persist(api):
+    client, store = api
+    call = start(client, 9)
+    answer(client, call, "1")
+    row = answer(client, call, "Burning smell, do not call me again", 2).json()
+    assert row["route"] == "human"
+    assert store.transcripts.find_one({"call_id": call, "context.urgent": True})
+    visit = client.get("/visits").json()[8]
+    assert visit["do_not_call"] and visit["status"] == "needs_review"
+    assert client.post("/visits/9/calls").status_code == 409
+
+
+def test_change_of_mind_does_not_release_visit(api):
+    client, _ = api
+    call = start(client, 10)
+    answer(client, call, "1")
+    answer(client, call, "Actually, I will not be home", 2)
+    assert client.get("/visits").json()[9]["status"] == "awaiting_choice"
+    assert answer(client, call, "2", 3).json()["outcome"] == "cancelled"
+    assert client.get("/visits").json()[9]["status"] == "cancelled"
+
+
+def test_terminal_demo(api, capsys, monkeypatch):
+    client, _ = api
+    replies = iter(["2", "7", "1", "What is the inspection fee?",
+                    "फ्रिज ठंडा नहीं कर रहा है, मंदिर के पास, दो से चार बजे", "2", "4 to 6 pm", "1"])
+    monkeypatch.setattr("builtins.input", lambda _: next(replies))
+    simulate(client)
+    output = capsys.readouterr().out
+    assert "₹299" in output
+    assert "14:00-16:00" in output and "16:00-18:00" in output
+    assert "Result: details_approved | Next: decision" in output

@@ -1,0 +1,10 @@
+{"input":"Fridge is not cooling, near Metro Gate 2, 2 to 4 pm","output":{"problem":"Fridge is not cooling","landmark":"near Metro Gate 2","time_phrase":"2 to 4 pm","preferred_slot":"14:00-16:00","language":"en","intent":"update"}}
+{"input":"फ्रिज ठंडा नहीं कर रहा है, मंदिर के पास, दो से चार बजे","output":{"problem":"फ्रिज ठंडा नहीं कर रहा है","landmark":"मंदिर के पास","time_phrase":"दो से चार बजे","preferred_slot":"14:00-16:00","language":"hi","intent":"update"}}
+{"input":"AC is leaking, opposite the post office, 9 to 11 am","output":{"problem":"AC is leaking","landmark":"opposite the post office","time_phrase":"9 to 11 am","preferred_slot":"09:00-11:00","language":"en","intent":"update"}}
+{"input":"Washer stopped spinning","output":{"problem":"Washer stopped spinning","landmark":null,"time_phrase":null,"preferred_slot":null,"language":"en","intent":"update"}}
+{"input":"मशीन बंद है, स्कूल के सामने","output":{"problem":"मशीन बंद है","landmark":"स्कूल के सामने","time_phrase":null,"preferred_slot":null,"language":"hi","intent":"update"}}
+{"input":"Fridge cooling nahi kar raha, mandir ke paas, 2 se 4 baje","output":{"problem":"Fridge cooling nahi kar raha","landmark":"mandir ke paas","time_phrase":"2 se 4 baje","preferred_slot":"14:00-16:00","language":"hi","intent":"update"}}
+{"input":"Near Central Park","output":{"problem":null,"landmark":"Near Central Park","time_phrase":null,"preferred_slot":null,"language":"en","intent":"update"}}
+{"input":"Come sometime after lunch, maybe","output":{"problem":null,"landmark":null,"time_phrase":"Come sometime after lunch","preferred_slot":null,"language":"en","intent":"update"}}
+{"input":"कल ४ से ६ बजे","output":{"problem":null,"landmark":null,"time_phrase":"कल ४ से ६ बजे","preferred_slot":"16:00-18:00","language":"hi","intent":"update"}}
+{"input":"Microwave is broken, behind the bank, 11 am to 1 pm","output":{"problem":"Microwave is broken","landmark":"behind the bank","time_phrase":"11 am to 1 pm","preferred_slot":"11:00-13:00","language":"en","intent":"update"}}

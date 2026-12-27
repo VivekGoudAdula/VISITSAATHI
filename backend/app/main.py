@@ -22,7 +22,7 @@ def create_app(store: Store | None = None) -> FastAPI:
         finally:
             store.mongo.close()
 
-    api = FastAPI(title="VisitSaathi · Calling agent", lifespan=lifespan)
+    api = FastAPI(title="VisitSaathi · Calling and detail agents", lifespan=lifespan)
 
     @api.get("/visits")
     def list_visits():
@@ -37,7 +37,7 @@ def create_app(store: Store | None = None) -> FastAPI:
 
     @api.post("/calls/{call_id}/turns")
     def answer(call_id: UUID, event: Turn):
-        """Send a digit, 'silence', 'no_answer' or an opt-out request."""
+        """Send a digit, a call status or a customer reply in Hindi or English."""
         store.answer(call_id, event)
         store.archive_pending()
         return store.history(call_id)[event.turn]

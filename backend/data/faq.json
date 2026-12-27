@@ -1,0 +1,20 @@
+[
+  {
+    "id": "inspection_fee",
+    "aliases": ["inspection fee", "visit charge", "visit fee", "inspection charge", "visiting charge", "checking charge", "visiting fee", "जाँच शुल्क", "जांच शुल्क", "विजिट चार्ज", "विज़िट चार्ज", "निरीक्षण शुल्क"],
+    "en": "The inspection fee is ₹299. Parts and repairs are extra.",
+    "hi": "जाँच शुल्क ₹299 है। पुर्ज़ों और मरम्मत का खर्च अलग है।"
+  },
+  {
+    "id": "reschedule_fee",
+    "aliases": ["rescheduling fee", "reschedule fee", "reschedule charge", "rescheduling charge", "free to reschedule", "समय बदलने का शुल्क", "reschedule karne ka charge"],
+    "en": "There is no fee to reschedule before the visit.",
+    "hi": "विज़िट से पहले समय बदलने का कोई शुल्क नहीं है।"
+  },
+  {
+    "id": "payment_methods",
+    "aliases": ["payment methods", "pay by upi", "pay via upi", "pay with upi", "accept upi", "accept cash", "upi chalega", "यूपीआई", "नकद चलेगा"],
+    "en": "You can pay by UPI or cash after the visit.",
+    "hi": "विज़िट के बाद यूपीआई या नकद भुगतान कर सकते हैं।"
+  }
+]

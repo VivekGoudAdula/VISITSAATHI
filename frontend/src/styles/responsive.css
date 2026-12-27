@@ -1,0 +1,128 @@
+@media (min-width: 961px) {
+  .compact { --side: 78px }
+  .compact :is(.mode, .brand span, .nav-label, nav span, nav small, .profile span) { display: none }
+  .compact nav { padding: 16px 12px }
+  .compact :is(.brand, .profile, nav button) { justify-content: center }
+}
+@media (min-width: 1500px) {
+  .item { min-height: 72px }
+  .queue-row:not(.columns), .preview dl div { font-size: 14px }
+  .signal { height: 162px }
+  .preview dl div { min-height: 42px }
+}
+@media (max-width: 1250px) {
+  :root { --side: 195px; --gap: 16px }
+  main { padding-inline: 22px }
+  .split { grid-template-columns: minmax(0,1fr) 282px }
+  .queue-row { gap: 5px; font-size: 12px; grid-template-columns: 1.07fr 1.07fr .85fr .94fr 12px }
+  .equipment, .person { gap: 6px }
+  .person { font-size: 12.5px }
+  .avatar { width: 28px; height: 28px }
+  .pill { font-size: 11px; padding: 5px 7px }
+  .symbol { width: 35px; height: 35px }
+  .metric span { font-size: 12.5px }
+}
+@media (max-width: 1100px) and (min-width: 961px) {
+  .shell:not(.compact) { --side: 178px }
+  .shell:not(.compact) .queue-row .equipment svg, .shell:not(.compact) .arrow { display: none }
+  .shell:not(.compact) .queue-row { grid-template-columns: 1.1fr .92fr .8fr 1fr; padding-inline: 12px }
+  .shell:not(.compact) .queue-row .pill { white-space: normal }
+  .profile, nav button { font-size: 13px; gap: 8px }
+  .brand { padding: 0 13px; font-size: 19px }
+  .metric { padding: 14px }
+  .mode { font-size: 11px; padding: 12px 8px }
+}
+@media (min-width: 961px) and (max-height: 849px) {
+  header { height: 55px }
+  main { padding-block: 19px }
+  .page-title { margin-bottom: 16px }
+  h1 { font-size: 26px }
+  .date { margin-top: 5px }
+  .metric { padding: 14px 18px }
+  .metric strong { font-size: 29px; margin-top: 7px }
+  .stats { margin-bottom: 17px }
+  .section-title, .preview .section-title { min-height: 60px }
+  .queue, .preview { min-height: 0 }
+  .columns { height: 35px }
+  .item { min-height: clamp(48px, 7vh, 58px) }
+  .pagination { height: 50px }
+  .signal { height: 110px }
+  .signal div { width: 67px; height: 67px }
+  .who { margin: 4px 0 15px }
+  .preview dl { padding-block: 10px 14px }
+  .preview dl div { min-height: 32px }
+}
+@media (max-width: 960px) {
+  :root { --side: 232px }
+  .desktop, .preview { display: none }
+  .mobile { display: flex }
+  .brand .mobile { margin-left: auto }
+  aside { display: none }
+  aside.visible { display: flex }
+  .shade { position: fixed; inset: 0; z-index: 4; width: 100% }
+  .workspace { margin: 0 }
+  .split { grid-template-columns: 1fr }
+  .metric { padding: 15px }
+  .team { grid-template-columns: 1fr }
+  .window { min-height: auto; display: grid; grid-template-columns: 115px 1fr; align-items: center; gap: 12px }
+  .window small { margin: 0 }
+  .brand { padding: 0 14px }
+}
+@media (max-width: 740px) {
+  :root { --gap: 12px }
+  .crumb, .rule { display: none }
+  header { height: 54px; padding-inline: 16px; gap: 6px }
+  main { padding: 22px 15px }
+  .stats { grid-template-columns: 1fr 1fr; margin-bottom: 16px }
+  .metric { border-radius: 13px; padding: 14px }
+  .metric strong { margin-top: 8px; font-size: 27px }
+  .symbol { width: 31px; height: 31px; border-radius: 10px }
+  .symbol svg { width: 17px }
+  .page-title { margin-bottom: 19px }
+  h1 { font-size: 23px }
+  .date { font-size: 12px; margin-top: 6px }
+  .run { font-size: 12px; min-height: 36px; padding: 0 11px; gap: 6px }
+  .section-title { min-height: 62px; gap: 7px; padding-inline: 16px }
+  h2 { font-size: 16px }
+  .queue-row { grid-template-columns: 1fr 1fr 1fr 14px; gap: 7px }
+  .queue-row .equipment, .columns span:nth-child(2) { display: none }
+  .connection { font-size: 11.5px }
+  .waiting { grid-template-columns: 25px 1fr 1.5fr 1fr; font-size: 12px; padding-inline: 12px }
+  .waiting b { width: 24px; height: 24px }
+  .waiting svg { display: none }
+  .identity { padding: 12px 16px }
+  .controls { padding: 12px }
+  .log { padding: 14px }
+  form input { font-size: 16px }
+}
+@media (max-width: 510px) {
+  .queue { --pad: 13px; min-height: auto }
+  .queue .section-title { flex-wrap: wrap; padding-block: 13px }
+  .search { flex: 1; min-width: 80px; margin-left: 4px }
+  .search input { font-size: 12px }
+  .queue-row { grid-template-columns: 1.24fr 1fr 14px; gap: 2px 7px }
+  .columns { display: none }
+  .item { min-height: 72px; padding-block: 10px }
+  .item .equipment { display: block; font-size: 11.5px; padding-left: 35px; grid-area: 2/1; color: var(--muted) }
+  .equipment svg { display: none }
+  .item .avatar { transform: translateY(10px) }
+  .item .arrow { grid-area: 1/3/3 }
+  .item .slot { grid-area: 2/2; justify-self: end; font-size: 11px; color: var(--muted) }
+  .item .pill { grid-area: 1/2; justify-self: end }
+  .metric span { font-size: 12px }
+  .case, .lab summary { padding: 14px }
+  .page-title { align-items: flex-start }
+  .run { margin-top: 2px }
+  .date { white-space: nowrap; font-size: 11px; gap: 4px }
+}
+@media (max-width: 385px) {
+  .connection, .run svg, .count { display: none }
+  header strong { margin-right: auto }
+  .metric { padding: 12px 10px }
+  .symbol { width: 25px; height: 25px; border-radius: 8px }
+  .run { padding: 0 7px; font-size: 11px }
+  h1 { font-size: 20px }
+  .date { font-size: 10px }
+  .waiting { gap: 6px; padding: 12px 8px; grid-template-columns: 22px 1fr 1.4fr 1fr }
+  .waiting, .waiting strong { font-size: 11px }
+}

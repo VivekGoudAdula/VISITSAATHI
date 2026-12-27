@@ -6,7 +6,7 @@ import re
 from groq import GroqError
 from langchain_core.exceptions import OutputParserException
 
-from ..services.extraction import extract
+from ..services.extraction import extract, local_extract
 
 MODEL_ERRORS = (GroqError, OutputParserException, ValueError, TimeoutError)
 UNAVAILABLE = re.compile(
@@ -116,7 +116,10 @@ def collect(state):
         return clarify(ctx)
 
     try:
-        parsed, engine = extract(reply, step)
+        if ctx.get("scenario"):
+            parsed, engine = local_extract(reply, step), "local"
+        else:
+            parsed, engine = extract(reply, step)
     except MODEL_ERRORS as exc:
         logging.warning("Extraction failed (%s)", type(exc).__name__)
         return review(ctx, "model_error")

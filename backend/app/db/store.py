@@ -62,9 +62,14 @@ class Store:
     def visits(self):
         with self.connect() as db:
             return db.execute("""
-                SELECT v.*, c.name AS customer, c.do_not_call, t.name AS technician
+                SELECT v.*, c.name AS customer, c.do_not_call, t.name AS technician,
+                       latest.id AS call_id, latest.closed IS FALSE AS active
                 FROM visits v JOIN customers c ON c.id=v.customer_id
-                JOIN technicians t ON t.id=v.technician_id ORDER BY v.id
+                JOIN technicians t ON t.id=v.technician_id
+                LEFT JOIN LATERAL (
+                    SELECT id, closed FROM calls WHERE visit_id=v.id
+                    ORDER BY started_at DESC LIMIT 1
+                ) latest ON true ORDER BY v.id
             """).fetchall()
 
     def schedule(self):

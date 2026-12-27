@@ -1,0 +1,98 @@
+.stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: var(--gap); margin-bottom: calc(var(--gap) + 4px) }
+.metric {
+  display: flex; justify-content: space-between; gap: 8px; align-items: flex-start;
+  padding: clamp(17px,1.55vw,25px); position: relative; isolation: isolate;
+}
+.metric span { color: var(--muted); font-size: 13.5px; font-weight: 515 }
+.metric strong { display: block; font-size: 33px; line-height: 1.05; font-weight: 680; letter-spacing: -.05em; margin-top: 11px }
+.symbol { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px }
+.symbol svg { width: 21px; height: 21px; stroke-width: 2 }
+.metric:first-child { background: linear-gradient(115deg,#6143e7,#7659f6); color: white; border-color: transparent }
+.metric:first-child span { color: white }
+.metric:first-child:before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: repeating-radial-gradient(ellipse 78% 136% at 105% 158%,transparent 0 7px,#ffffff23 7.5px 8.2px,transparent 8.8px 11px);
+  mask-image: linear-gradient(135deg,transparent 30%,black 97%);
+}
+.metric:first-child .symbol { background: #ffffff29; backdrop-filter: blur(6px) }
+.metric:nth-child(2) .symbol { color: #03956a; background: #e0f8ef }
+.metric:nth-child(3) .symbol { color: #d68407; background: #fff3db }
+.metric:nth-child(4) .symbol { color: #e15062; background: #ffe9ed }
+.split { display: grid; grid-template-columns: minmax(0,2.13fr) minmax(300px,1fr); gap: var(--gap); align-items: start }
+.queue, .preview { display: flex; flex-direction: column; --pad: clamp(16px,1.5vw,25px) }
+.queue { min-height: 508px }
+.queue .section-title, .preview .section-title { padding-inline: var(--pad) }
+.search, .filter {
+  display: flex; align-items: center; border: 1px solid #dfe2ed; height: 35px;
+  border-radius: 8px; color: #757b93; box-shadow: 0 1px 2px #22265005;
+}
+.search { gap: 7px; margin-left: auto; padding: 0 10px; width: clamp(148px,14vw,214px) }
+.search:focus-within, .filter:focus-within { border-color: var(--purple); box-shadow: 0 0 0 3px var(--tint) }
+.search svg { width: 16px; height: 16px }
+.search input { width: 100%; min-width: 0; border: 0; outline: 0; padding: 0; font-size: 12.5px; background: transparent; color: var(--ink) }
+.search input::placeholder { color: #85899d }
+.filter { width: 36px; justify-content: center; position: relative; color: #525972 }
+.filter:hover, .filter.applied { background: var(--tint); color: var(--purple) }
+.filter select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer }
+.clear { align-self: flex-start; margin: 0 var(--pad) 10px }
+.queue-row {
+  display: grid; grid-template-columns: 1.12fr 1.08fr .95fr .93fr 15px; width: 100%; gap: 8px;
+  align-items: center; padding: 0 var(--pad); text-align: left; font-size: 13px; color: #444961;
+}
+.columns { background: #f9fafe; height: 42px; font-size: 12px; font-weight: 550; color: var(--muted); border-block: 1px solid #eff0f5 }
+.item { min-height: 63px; border-bottom: 1px solid #eff0f5 }
+.item:hover { background: #fafaff }
+.item[aria-pressed=true] { background: #f5f3ff; box-shadow: inset 3px 0 var(--purple) }
+.person, .equipment, .preview dt, .preview dd { display: flex; align-items: center; gap: 9px }
+.person { color: var(--ink); font-size: 13.5px }
+.person strong { font-weight: 570 }
+.avatar { width: 32px; height: 32px; font-size: 12px; flex: none }
+.tone1 { background: #dfeeff; color: #3577bb }
+.tone2 { background: #d6f5ee; color: #0b8975 }
+.tone3 { background: #ffebdc; color: #c76831 }
+.tone4 { background: #ffe5ee; color: #c94d82 }
+.tone5 { background: #e1e8ff; color: #4c62c1 }
+.equipment svg, .preview dt svg { width: 17px; height: 17px; color: #747b92 }
+.slot { font-variant-numeric: tabular-nums }
+.pill, .tag {
+  font-size: 11.5px; width: fit-content; white-space: nowrap; font-weight: 560; color: #5949c8;
+  background: #eeebff; padding: 5px 9px; border-radius: 20px; line-height: 1.2;
+}
+.pill { display: inline-flex; align-items: center; gap: 6px }
+.pill:before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+.pill[data-status=Pending] { color: #a76903; background: #fff4d8 }
+.pill[data-status=Pending]:before { background:#e9a016 }
+.pill[data-status=Confirmed], .pass { color: #04795b; background: #dcf7ed }
+.pill[data-status="Needs review"], .urgent { color: #c7384d; background: #ffe6eb }
+.pill[data-status=Cancelled], .pill[data-status="Opted out"] { color: #636b7c; background: #eceef4 }
+.arrow { width: 16px; color: #939ab0 }
+.item[aria-pressed=true] .arrow { color: var(--purple) }
+.pagination {
+  display: flex; align-items: center; margin-top: auto; height: 62px; color: var(--muted);
+  font-size: 12px; padding: 0 var(--pad); gap: 7px;
+}
+.pagination span { margin-right: auto }
+.pagination strong { font-weight: 560; color: #42465e }
+.pagination button { border: 1px solid var(--line); border-radius: 7px; width: 31px; height: 31px }
+.pagination svg { width: 16px; height: 16px }
+.preview { min-height: 508px; padding-bottom: var(--pad); align-self: stretch }
+.preview .section-title { min-height: 68px; justify-content: space-between }
+.signal {
+  position: relative; height: 135px; display: grid; place-items: center;
+  background: radial-gradient(ellipse closest-side, #e5deff 0%,#f7f6ff 66%, transparent 100%);
+}
+.signal > svg { position: absolute; width: 100%; height: 100%; stroke: #8561ff; fill: none; stroke-width: 1; stroke-opacity: .32 }
+.signal div {
+  position: relative; width: 78px; height: 78px; border: 3px solid #ffffffb5; border-radius: 50%;
+  display: grid; place-items: center; color: white; background: linear-gradient(155deg,#9377ff,#572fe8);
+  box-shadow: 0 7px 18px #6333e843,0 0 0 9px #e6e0ff8a,0 0 0 17px #eee9ff5c;
+}
+.signal div svg { width: 38px; height: 38px }
+.who { text-align: center; margin: 6px 0 21px }
+.who h3 { margin-bottom: 5px; font-size: 21px }
+.who span { font-size: 12px; color: var(--muted) }
+.preview dl { border-top: 1px solid var(--line); padding: 12px 0 20px; margin-inline: var(--pad) }
+.preview dl div { display: flex; align-items: center; justify-content: space-between; font-size: 13px; min-height: 36px }
+.preview dt { color: var(--muted) }
+.preview dd { font-weight: 560 }
+.start { margin: auto var(--pad) 0; min-height: 44px }

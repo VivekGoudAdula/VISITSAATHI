@@ -1,0 +1,56 @@
+.team { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: var(--gap) }
+.team .count, .lab .section-title strong { margin-left: auto }
+.window, .waiting, .case { padding: 18px 22px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted) }
+.window { min-height: 106px }
+.window small { display: flex; gap: 7px; align-items: center; margin-bottom: 12px; font-size: 13px; color: var(--ink); font-weight: 560 }
+.window small svg { width: 15px; color: var(--muted) }
+.window button { width: 100%; justify-content: space-between; background: #e3f7f0; padding: 9px 12px; border-radius: 7px; color: #147654; font-weight: 560 }
+.window .held { background: #f5f6fb; color: #62667f }
+.window button:hover { box-shadow: inset 0 0 0 1px currentColor }
+.waiting { display: grid; grid-template-columns: 40px 1fr 1fr 1fr; gap: 10px; align-items: center }
+.waiting b { display: grid; place-items: center; border-radius: 8px; color: var(--purple); background: var(--tint); width: 30px; height: 30px }
+.waiting strong, .case strong { color: var(--ink); font-size: 14px }
+.case { text-align: left; display: flex; width: 100%; justify-content: space-between; line-height: 1.6 }
+.case:hover, summary:hover { background: #f9f9ff }
+.case .tag { margin-left: 8px }
+.case p { margin-top: 10px; color: var(--ink); overflow-wrap: anywhere }
+.lab > p { margin: 0 22px 22px; line-height: 1.65; color: var(--muted) }
+.lab details { border-top: 1px solid var(--line) }
+.lab summary { display: flex; align-items: center; gap: 11px; padding: 17px 22px; cursor: pointer; font-weight: 560; font-size: 13.5px }
+.lab summary .tag { margin-left: auto }
+.lab details[open] svg { transform: rotate(90deg) }
+.lab details div { font-size: 12px; color: var(--muted); margin: 0 25px 18px 52px; line-height: 1.7 }
+.lab details p { color: #434762; margin-bottom: 5px; font-size: 13.5px }
+dialog { color: inherit; width: min(540px, 94vw); max-height: 92dvh; padding: 0; border: 0; border-radius: 18px; box-shadow: 0 18px 80px #11133336 }
+dialog::backdrop, .shade { background: #1e1d395c; backdrop-filter: blur(4px) }
+.modal-body { display: flex; flex-direction: column; max-height: 92dvh }
+.modal-body .section-title { justify-content: space-between; min-height: 60px; border-bottom: 1px solid var(--line) }
+.modal-body .error { margin: 10px; font-size: 13px }
+.guide { padding: 24px; overflow: auto; font-size: 13px; line-height: 1.7; color: var(--muted) }
+.guide h3 { font-size: 15px; margin: 14px 0 5px; color: var(--ink) }
+.guide h3:first-child { margin-top: 0 }
+blockquote { background: var(--tint); padding: 11px; color: #533cb3; margin: 15px 0; border-radius: 8px }
+.identity { padding: 14px 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: space-between; font-size: 13px; font-weight: 600 }
+.identity small { color: var(--muted); font-size: 12px; font-weight: 460 }
+.log { padding: 20px; background: #f7f8fc; overflow: auto; min-height: 100px; height: min(320px,39dvh); line-height: 1.6; font-size: 13.5px; overflow-wrap: anywhere }
+.log small { color: var(--muted) }
+.exchange { display: flex; flex-direction: column; align-items: flex-start; gap: 12px }
+.exchange + .exchange { margin-top: 12px }
+.agent { display: flex; gap: 9px; align-items: flex-start }
+.agent > svg { color: var(--purple); margin-top: 10px }
+.bubble { padding: 10px 14px; background: white; border-radius: 2px 14px 14px; max-width: 88%; border: 1px solid var(--line) }
+.mine { align-self: end; background: var(--purple); border-color: transparent; color: white; border-radius: 14px 2px 14px 14px }
+.decision { margin-top: 18px; border-radius: 10px; padding: 14px; background: var(--tint); color: #5037bb; font-size: 13px }
+.inspect { border-bottom: 1px solid var(--line) }
+.inspect button { width: 100%; padding: 10px 20px; font-size: 12px; font-weight: 600; color: var(--muted); justify-content: space-between }
+.inspect button[aria-expanded=true] svg { transform: rotate(180deg) }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18dvh; overflow: auto; font-size: 12px; margin: 0; padding: 0 20px 10px; color: #5639ac }
+.controls { padding: 16px 20px }
+.controls > button { width: 100% }
+.choices { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 13px }
+.choices button { border: 1px solid #ddd9fc; border-radius: 8px; color: #5a42c7; padding: 7px 9px; font-weight: 540; font-size: 12px; gap: 6px }
+.choices button:hover { background: var(--tint) }
+.choices b { font-size: 11px; border-radius: 4px; background: var(--tint); padding: 2px 4px }
+form { display: flex; gap: 10px }
+form input { flex: 1; min-width: 0; border: 1px solid #dfe0ec; border-radius: 9px; padding: 0 13px; font-size: 13px }
+form .primary { padding: 0 14px }

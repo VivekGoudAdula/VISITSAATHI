@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from .agents.calling import Turn
 from .db.store import Store
+from .scenarios import run_scenarios
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
@@ -23,6 +24,11 @@ def create_app(store: Store | None = None) -> FastAPI:
             store.mongo.close()
 
     api = FastAPI(title="VisitSaathi · Repair visit dispatch", lifespan=lifespan)
+
+    @api.post("/scenarios")
+    def scenarios():
+        """Exercise the eight fixed cases against a disposable reservation set."""
+        return run_scenarios(store)
 
     @api.get("/schedule")
     def schedule():

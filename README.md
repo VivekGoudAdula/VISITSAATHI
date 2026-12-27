@@ -2,9 +2,11 @@
 
 VisitSaathi confirms repair visits, collects details in English, Hindi or Hinglish and builds tomorrow's technician schedule. Three LangGraph agents share a FastAPI session. The local simulator starts with 10 fictional reservations, 3 technicians and 4 waitlisted customers. No phone calls are placed.
 
+![VisitSaathi dispatch overview with the visit queue and call simulator](docs/dashboard.png)
+
 ## Run locally
 
-Use Python 3.13 and Docker Compose. From the repository root in PowerShell, run the following commands.
+Use Python 3.13, Node.js 22.15 or newer in the Node 22 series, and Docker Compose. From the repository root in PowerShell, run the following commands.
 
 ```powershell
 docker compose up -d --wait
@@ -13,7 +15,26 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend
 ```
 
-In a second terminal, run the simulator or open the [interactive API](http://127.0.0.1:8000/docs).
+In a second terminal at the repository root, start the React dashboard.
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run dev -- --host 127.0.0.1
+```
+
+Open [VisitSaathi](http://127.0.0.1:5173). Vite proxies `/api` to the local FastAPI server on port 8000. Set `API_TARGET` before starting Vite to use another local backend.
+
+### Dashboard walkthrough
+
+1. In **Overview**, search by customer, appliance, technician or visit ID. Filter by status and select a visit. Start the simulation from the preview. On mobile, tap a row to open its controls.
+2. Use the numbered replies or type as the customer. **Agent data** exposes the turn's structured fields, FAQ source and dispatch decision. Close a call and resume it from the queue. Completed visits open in read-only mode.
+3. Check **Schedule** for confirmed jobs, held slots and openings. **Waitlist** shows remaining candidates. **Human review** opens the transcript behind each flag.
+4. **Run scenarios** evaluates eight fixed conversations with local extraction in an isolated PostgreSQL transaction. The scenario lab checks outcomes and routes, then discards its temporary data. It does not call real numbers.
+
+Visit changes in the simulator persist in the local databases. The board refreshes after closing the simulator and every 30 seconds while visible. Use the refresh button to reload on demand.
+
+The [interactive API](http://127.0.0.1:8000/docs) and terminal simulator are also available. From the repository root, run the following command.
 
 ```powershell
 .\.venv\Scripts\python.exe backend/demo.py
@@ -109,6 +130,20 @@ db.transcripts.find(
 Use `docker compose stop` to stop both services. Local defaults are in [.env.example](.env.example). For optional LangSmith traces, copy it to `.env`, set your key and enable tracing for mock conversations only. Keep this development API local.
 
 ## Tests
+
+### Dashboard
+
+Use the local Compose services and an installed Chrome browser. From the repository root, run the production build and browser tests.
+
+```powershell
+Set-Location frontend
+npm.cmd run build
+..\.venv\Scripts\python.exe tests/run.py
+```
+
+The browser runner serves the production build with a temporary FastAPI server and opens headless Chrome. It uses a separate PostgreSQL schema and MongoDB database, with external model calls disabled. It removes those test stores on exit. With the project virtual environment activated, `npm.cmd test` runs the same suite after a build.
+
+### Backend
 
 With both containers running, execute the following from the repository root. Tests create and remove an isolated PostgreSQL schema and MongoDB database using the local Compose ports.
 

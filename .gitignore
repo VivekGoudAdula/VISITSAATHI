@@ -10,6 +10,8 @@ __pycache__/
 tmp/
 node_modules/
 dist/
+playwright-report/
+test-results/
 *.log
 .idea/
 .vscode/

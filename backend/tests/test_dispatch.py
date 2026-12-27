@@ -134,3 +134,19 @@ def test_original_slot_and_tomorrow_filter(api):
     with store.connect() as db:
         db.execute("UPDATE visits SET visit_date=visit_date + 1 WHERE id=1")
     assert client.get("/schedule").json() == []
+
+
+def test_dashboard_scenarios_leave_active_call_unchanged(api):
+    client, store = api
+    call = start(client, 1)
+    send(client, call, 1, "1")
+    visits = client.get("/visits").json()
+    assert visits[0]["active"] and visits[0]["call_id"] == call
+    cases = client.post("/scenarios").json()
+    assert len(cases) == 8 and all(row["passed"] for row in cases)
+    assert client.get("/visits").json() == visits
+    assert client.get("/handoffs").json() == []
+    assert store.transcripts.count_documents({}) == 2
+    send(client, call, 2, "Cancel")
+    visit = client.get("/visits").json()[0]
+    assert not visit["active"] and visit["call_id"] == call

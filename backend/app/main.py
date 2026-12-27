@@ -1,0 +1,52 @@
+from contextlib import asynccontextmanager
+from pathlib import Path
+from uuid import UUID
+
+from dotenv import load_dotenv
+from fastapi import FastAPI
+
+from .agents.calling import Turn
+from .db.store import Store
+
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+
+
+def create_app(store: Store | None = None) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        nonlocal store
+        store = store or Store()
+        try:
+            store.initialize()
+            yield
+        finally:
+            store.mongo.close()
+
+    api = FastAPI(title="VisitSaathi · Calling agent", lifespan=lifespan)
+
+    @api.get("/visits")
+    def list_visits():
+        return store.visits()
+
+    @api.post("/visits/{visit_id}/calls")
+    def start_or_resume(visit_id: int):
+        """Simulate the menu for a mock visit. No external call is placed."""
+        call_id = store.start(visit_id)
+        store.archive_pending()
+        return store.history(call_id)[-1]
+
+    @api.post("/calls/{call_id}/turns")
+    def answer(call_id: UUID, event: Turn):
+        """Send a digit, 'silence', 'no_answer' or an opt-out request."""
+        store.answer(call_id, event)
+        store.archive_pending()
+        return store.history(call_id)[event.turn]
+
+    @api.get("/calls/{call_id}")
+    def history(call_id: UUID):
+        return store.history(call_id)
+
+    return api
+
+
+app = create_app()

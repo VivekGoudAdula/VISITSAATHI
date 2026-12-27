@@ -1,6 +1,6 @@
 # VisitSaathi
 
-VisitSaathi confirms repair visits and collects an appliance problem, landmark and preferred window in English, Hindi or Hinglish. Two LangGraph agents share a FastAPI session. The local demo has 10 fictional visits, 3 technicians and 4 waitlisted customers. This milestone ends at handoff to dispatch. It does not place real calls or schedule technicians.
+VisitSaathi confirms repair visits, collects details in English, Hindi or Hinglish and builds tomorrow's technician schedule. Three LangGraph agents share a FastAPI session. The local simulator starts with 10 fictional reservations, 3 technicians and 4 waitlisted customers. No phone calls are placed.
 
 ## Run locally
 
@@ -19,7 +19,7 @@ In a second terminal, run the simulator or open the [interactive API](http://127
 .\.venv\Scripts\python.exe backend/demo.py
 ```
 
-Choose an available visit and try these replies in sequence.
+On a fresh seed, choose visit 1 and try these replies in sequence.
 
 | Reply | What to look for |
 | --- | --- |
@@ -27,7 +27,7 @@ Choose an available visit and try these replies in sequence.
 | `What is the inspection fee?` | The mock fee, its FAQ source ID and the same pending question |
 | `फ्रिज ठंडा नहीं कर रहा है, मंदिर के पास, दो से चार बजे` | All three fields and a read-back of 14:00–16:00 |
 | `2`, then `4 to 6 pm` | Correct just the time and keep the landmark and problem |
-| `1` | Approve the request and hand it to the decision stage |
+| `1` | Move Asha to 16:00 with Suman and fill Vikram's freed 14:00 slot with Raj |
 
 ### Extraction modes
 
@@ -64,6 +64,42 @@ The [conversation graph](backend/app/graph.py) checks for urgent reports and opt
 
 A repeated request returns its original response, even after the menu closes. A conflicting reply or an out-of-order turn returns HTTP 409. A second real press of the same key uses a new turn and counts toward the retry limit.
 
+## Dispatch
+
+| Endpoint | Contents |
+| --- | --- |
+| [`GET /schedule`](http://127.0.0.1:8000/schedule) | Tomorrow's confirmed assignments ordered by technician and time, with a reason for each |
+| [`GET /waitlist`](http://127.0.0.1:8000/waitlist) | Remaining eligible customers in arrival order |
+| [`GET /handoffs`](http://127.0.0.1:8000/handoffs) | Urgent cases first, including the triggering reply, reason and contact restriction |
+
+**Try the cancellation demo.** On a fresh seed, choose visit 2 and press 2. Isha takes Suman's 09:00 slot. Replay the same turn to see that the schedule and waitlist stay unchanged.
+
+The [decision agent](backend/app/agents/decision.py) uses explicit rules for the four two-hour windows. A pending visit holds its original slot. The dispatch schedule starts empty because the agent requires customer approval, a problem, a landmark and a valid window. An unanswered call stays on hold. A request to stop calls suppresses future attempts without cancelling the reservation.
+
+For an approved request, prefer the original technician if qualified and available, then the first qualified technician by ID. If the window is full, offer the next later opening, then an earlier one if needed. Keep the original reservation while the customer decides. Recheck the offered time on acceptance. If no alternative remains, send the case for human review.
+
+The demo assumes waitlisted customers have already agreed to their listed windows. Cancellation or a move fills the freed slot with the earliest eligible entry by ID, matching date, time and technician skill. An unmatched slot stays open. [Scheduling queries](backend/app/db/schedule.py) lock the day during assignment. The visit change, waitlist claim and call response commit together. A PostgreSQL unique index independently rejects double bookings.
+
+### Inspect the decisions
+
+In PostgreSQL, the [schedule view](backend/app/db/schema.sql) filters by tomorrow in Asia/Kolkata.
+
+```sql
+SELECT technician, slot_start, slot_end, customer, appliance, reason
+FROM tomorrow_schedule
+ORDER BY technician, slot_start;
+```
+
+In MongoDB, use the `visits` database to find a decision document and list human handoffs.
+
+```javascript
+db.transcripts.findOne({ "context.decision": { $exists: true } })
+db.transcripts.find(
+  { "context.decision.action": "review" },
+  { visit_id: 1, reply: 1, "context.decision": 1 }
+)
+```
+
 ## Storage
 
 - **PostgreSQL** keeps the [relational schema](backend/app/db/schema.sql), contact preferences, visit status, attempts and turn history. Row locks and unique indexes protect active calls, turn numbers and technician slots.
@@ -81,6 +117,6 @@ Set-Location backend
 ..\.venv\Scripts\python.exe -m pytest -q
 ```
 
-For tests without Docker, append `--ignore=tests/test_api.py` to the pytest command. Tests use a mock HTTP transport for Groq, including timeout and malformed-output cases. A real provider check requires a configured key and the simulator.
+Run `tests/test_dispatch.py::test_eight_assignment_cases` with pytest for the [eight assignment scenarios](docs/scenarios.md). Each database test uses a fresh seed. For tests without Docker, append `--ignore=tests/test_api.py --ignore=tests/test_dispatch.py` to the pytest command. Tests use a mock HTTP transport for Groq, including timeout and malformed-output cases. A real provider check requires a configured key and the simulator.
 
 [Implementation plan](docs/implementation-plan.md) · [Booking platform integration design (PDF)](output/pdf/visit-saathi-integration.pdf)

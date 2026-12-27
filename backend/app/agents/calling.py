@@ -24,7 +24,7 @@ class CallState(TypedDict, total=False):
     turn: int
     reply: str
     outcome: str
-    route: Literal["menu", "details", "decision", "human", "stop"]
+    route: Literal["menu", "details", "decision", "human", "stop", "done"]
     message: str
 
 

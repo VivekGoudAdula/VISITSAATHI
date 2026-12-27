@@ -22,7 +22,21 @@ def create_app(store: Store | None = None) -> FastAPI:
         finally:
             store.mongo.close()
 
-    api = FastAPI(title="VisitSaathi · Calling and detail agents", lifespan=lifespan)
+    api = FastAPI(title="VisitSaathi · Repair visit dispatch", lifespan=lifespan)
+
+    @api.get("/schedule")
+    def schedule():
+        """Tomorrow's dispatch-ready visits in India, sorted by technician and time."""
+        return store.schedule()
+
+    @api.get("/waitlist")
+    def waitlist():
+        return store.waitlist()
+
+    @api.get("/handoffs")
+    def handoffs():
+        """Urgent cases first. Respect the do_not_call flag during review."""
+        return store.handoffs()
 
     @api.get("/visits")
     def list_visits():

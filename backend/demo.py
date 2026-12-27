@@ -24,7 +24,14 @@ def simulate(client: httpx.Client) -> None:
         event = client.post(endpoint, json=body).raise_for_status().json()
     if event["message"]:
         print(event["message"])
-    print(f"Result: {event['outcome']} | Next: {event['route']}")
+    print(f"Result: {event['outcome']} | Route: {event['route']}")
+    decision = event["context"]["decision"]
+    print(decision["reason"])
+    if "refill" in decision:
+        print(decision["refill"]["reason"])
+    print("Tomorrow's confirmed visits")
+    for row in client.get("/schedule").raise_for_status().json():
+        print(row["technician"], row["slot_start"][:5], row["customer"], row["appliance"])
     print(f"History: {client.base_url}calls/{event['call_id']}")
 
 

@@ -3,35 +3,10 @@
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
-import psycopg
-import pytest
-from fastapi.testclient import TestClient
-from psycopg import sql
-from psycopg.conninfo import make_conninfo
 from pymongo.errors import AutoReconnect
 
 from app.agents.calling import MENU
-from app.db.store import DEFAULT_DSN, DEFAULT_MONGO, Store
-from app.main import create_app
 from demo import simulate
-
-
-@pytest.fixture(scope="module")
-def api():
-    name = "test_" + uuid4().hex
-    schema = sql.Identifier(name)
-    dsn = make_conninfo(DEFAULT_DSN, options=f"-c search_path={name}")
-    store = Store(dsn, DEFAULT_MONGO.rsplit("/", 1)[0] + "/" + name)
-    with psycopg.connect(DEFAULT_DSN, autocommit=True) as admin:
-        admin.execute(sql.SQL("CREATE SCHEMA {}").format(schema))
-        try:
-            with TestClient(create_app(store)) as client:
-                try:
-                    yield client, store
-                finally:
-                    store.mongo.drop_database(name)
-        finally:
-            admin.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(schema))
 
 
 def start(client, visit):
@@ -148,7 +123,8 @@ def test_resume_details_and_archive_approval(api):
     assert readback["context"]["request"] == "reschedule"
     assert client.get("/visits").json()[7]["status"] == "collecting"
     confirmed = answer(client, call, "1", 5).json()
-    assert confirmed["route"] == "decision"
+    assert confirmed["route"] == "done"
+    assert confirmed["outcome"] == "scheduled"
     assert answer(client, call, "1", 5).json() == confirmed
     doc = store.transcripts.find_one({"call_id": call, "turn": 5})
     assert doc["context"]["approved"]
@@ -187,4 +163,4 @@ def test_terminal_demo(api, capsys, monkeypatch):
     output = capsys.readouterr().out
     assert "₹299" in output
     assert "14:00-16:00" in output and "16:00-18:00" in output
-    assert "Result: details_approved | Next: decision" in output
+    assert "Result: scheduled | Route: done" in output

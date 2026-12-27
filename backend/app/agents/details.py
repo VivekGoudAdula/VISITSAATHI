@@ -30,6 +30,10 @@ def say(ctx, en, hi):
 
 
 def prompt(ctx):
+    if ctx["expected"] == "alternative":
+        slot = ctx["offered_slot"]
+        return say(ctx, f"That window is full. Press 1 to accept {slot} or 2 to choose another time.",
+                   f"वह समय उपलब्ध नहीं है। {slot} के लिए 1 या दूसरा समय चुनने के लिए 2 दबाएँ।")
     if ctx["expected"] == "approval":
         d = ctx["details"]
         summary = f"{d['problem']} · {d['landmark']} · {d['preferred_slot']}"
@@ -91,6 +95,15 @@ def collect(state):
         return advance(ctx)
     if step == "choice":
         return clarify(ctx)
+    if step == "alternative":
+        if text in {"1", "yes", "haan", "हाँ", "हां"}:
+            ctx["details"]["preferred_slot"] = ctx.pop("offered_slot")
+            ctx["approved"] = True
+            return result(ctx, "details_approved", "", "decision")
+        if text in {"2", "no", "नहीं", "nahi"}:
+            ctx.pop("offered_slot")
+            ctx["details"].update(preferred_slot=None, time_phrase=None)
+            return advance(ctx)
     if step == "approval":
         if text in {"1", "yes", "correct", "haan", "हाँ", "हां"}:
             ctx["approved"] = True

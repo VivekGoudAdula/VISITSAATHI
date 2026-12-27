@@ -13,7 +13,8 @@ from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
 from ..agents.calling import MENU, Turn
-from ..graph import conversation
+from ..graph import workflow
+from .schedule import Schedule
 
 SQL_DIR = Path(__file__).parent
 DEFAULT_DSN = "postgresql://saathi:local_demo@127.0.0.1:55432/visits"
@@ -64,6 +65,32 @@ class Store:
                 SELECT v.*, c.name AS customer, c.do_not_call, t.name AS technician
                 FROM visits v JOIN customers c ON c.id=v.customer_id
                 JOIN technicians t ON t.id=v.technician_id ORDER BY v.id
+            """).fetchall()
+
+    def schedule(self):
+        with self.connect() as db:
+            return db.execute("""
+                SELECT * FROM tomorrow_schedule ORDER BY technician, slot_start
+            """).fetchall()
+
+    def waitlist(self):
+        with self.connect() as db:
+            return db.execute("""
+                SELECT w.id, c.name AS customer, w.appliance, w.visit_date, w.slot_start
+                FROM waiting_list w JOIN customers c ON c.id = w.customer_id
+                WHERE w.assigned_visit_id IS NULL AND NOT c.do_not_call ORDER BY w.id
+            """).fetchall()
+
+    def handoffs(self):
+        with self.connect() as db:
+            return db.execute("""
+                SELECT a.visit_id, r.call_id, r.outcome, r.reply, r.created_at, v.reason,
+                       c.do_not_call, c.name AS customer,
+                       CASE WHEN r.context->>'urgent' = 'true' THEN 'urgent' ELSE 'normal' END AS priority
+                FROM call_responses r JOIN calls a ON a.id = r.call_id
+                JOIN visits v ON v.id = a.visit_id JOIN customers c ON c.id = v.customer_id
+                WHERE r.route = 'human' AND v.status = 'needs_review'
+                ORDER BY priority DESC, r.created_at
             """).fetchall()
 
     def history(self, call_id: UUID):
@@ -120,9 +147,10 @@ class Store:
             if call["closed"] or call["do_not_call"] or event.turn != len(previous):
                 raise HTTPException(409, "Call closed or turn out of order")
 
-            result = conversation.invoke(
+            result = workflow.invoke(
                 {**event.model_dump(), "context": previous[-1]["context"]},
                 config={"configurable": {"thread_id": str(call_id)}},
+                context=Schedule(db, call["visit_id"]),
             )
             outcome, route = result["outcome"], result["route"]
             context = result["context"]
@@ -138,6 +166,8 @@ class Store:
                 status = "awaiting_choice" if context["expected"] == "choice" else "collecting"
             else:
                 status = "needs_review" if route == "human" else outcome
-            db.execute("UPDATE visits SET status=%s WHERE id=%s", (status, call["visit_id"]))
+            reason = context.get("decision", {}).get("reason")
+            db.execute("UPDATE visits SET status=%s, reason=%s WHERE id=%s",
+                       (status, reason, call["visit_id"]))
             if route != "details":
                 db.execute("UPDATE calls SET closed=true WHERE id=%s", (call_id,))

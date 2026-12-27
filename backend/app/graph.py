@@ -7,7 +7,9 @@ from copy import deepcopy
 from langgraph.graph import END, START, StateGraph
 
 from .agents.calling import MENU, OPT_OUT, CallState, calling_graph
+from .agents.decision import decide
 from .agents.details import MODEL_ERRORS, collect, interrupt, prompt, result, review, say
+from .db.schedule import Schedule
 from .services.extraction import language
 from .services.faq import QUESTION, grounded_answer, retrieve
 
@@ -24,6 +26,7 @@ def prepare(state):
     ctx = deepcopy(state.get("context") or {})
     ctx.pop("faq_id", None)
     ctx.pop("engine", None)
+    ctx.pop("decision", None)
     ctx.setdefault("details", {})
     reply = state["reply"]
     if language(reply) == "hi":
@@ -89,3 +92,20 @@ def build_graph():
 
 
 conversation = build_graph()
+
+
+def build_workflow():
+    graph = StateGraph(Conversation, context_schema=Schedule)
+    graph.add_node("conversation", conversation)
+    graph.add_node("decision", decide)
+    graph.add_edge(START, "conversation")
+    graph.add_conditional_edges(
+        "conversation",
+        lambda state: END if state["route"] in {"menu", "details"} else "decision",
+        ["decision", END],
+    )
+    graph.add_edge("decision", END)
+    return graph.compile(name="VisitSaathi dispatch")
+
+
+workflow = build_workflow()

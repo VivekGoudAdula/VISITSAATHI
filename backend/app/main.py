@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from .agents.calling import Turn
 from .db.store import Store
 from .scenarios import run_scenarios
+from .voice import router as voice_router
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
@@ -17,6 +18,7 @@ def create_app(store: Store | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         nonlocal store
         store = store or Store()
+        app.state.store = store
         try:
             store.initialize()
             yield
@@ -24,6 +26,7 @@ def create_app(store: Store | None = None) -> FastAPI:
             store.mongo.close()
 
     api = FastAPI(title="VisitSaathi · Repair visit dispatch", lifespan=lifespan)
+    api.include_router(voice_router)
 
     @api.post("/scenarios")
     def scenarios():

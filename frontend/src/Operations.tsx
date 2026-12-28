@@ -76,7 +76,9 @@ export function Guide({close}: {close: () => void}) {
       <h3>Review the decision</h3>
       <p>Approve the read-back to check availability. The schedule shows held slots and confirmed jobs. Cancelling a visit can bring the first eligible customer off the waitlist.</p>
       <h3>Test without changing visits</h3>
-      <p>Run scenarios to check all eight cases in isolation. Calls on this dashboard are text simulations only.</p>
+      <p>Run scenarios to check all eight cases in isolation. These checks never dial a number.</p>
+      <h3>Try voice</h3>
+      <p>Record a reply with Sarvam, review the transcript and send it. Listen plays the latest prompt. To use Twilio, select Call my phone before the first reply and confirm the verified destination.</p>
     </div>
   </Modal>
 }

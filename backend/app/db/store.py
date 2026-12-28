@@ -14,6 +14,7 @@ from pymongo.errors import PyMongoError
 
 from ..agents.calling import MENU, Turn
 from ..graph import workflow
+from ..services.phone import LIVE
 from .schedule import Schedule
 
 SQL_DIR = Path(__file__).parent
@@ -133,15 +134,21 @@ class Store:
             """, (call_id, MENU))
             return call_id
 
-    def answer(self, call_id: UUID, event: Turn):
+    def answer(self, call_id: UUID, event: Turn, phone_sid: str | None = None):
         with self.connect() as db:
             call = db.execute("""
-                SELECT a.closed, a.visit_id, v.customer_id, c.do_not_call
+                SELECT a.closed, a.visit_id, v.customer_id, c.do_not_call,
+                       a.twilio_sid, a.phone_status, a.phone_language,
+                       a.started_at > now() - interval '5 minutes' AS recent
                 FROM calls a JOIN visits v ON v.id=a.visit_id
                 JOIN customers c ON c.id=v.customer_id WHERE a.id=%s FOR UPDATE
             """, (call_id,)).fetchone()
             if not call:
                 raise HTTPException(404, "Call not found")
+            if phone_sid and phone_sid != call["twilio_sid"]:
+                raise HTTPException(403, "Call mismatch")
+            if not phone_sid and call["phone_status"] in LIVE and call["recent"]:
+                raise HTTPException(409, "Continue on your phone while the call is active.")
             previous = db.execute("""
                 SELECT turn, reply, context FROM call_responses WHERE call_id=%s ORDER BY turn
             """, (call_id,)).fetchall()
@@ -152,8 +159,11 @@ class Store:
             if call["closed"] or call["do_not_call"] or event.turn != len(previous):
                 raise HTTPException(409, "Call closed or turn out of order")
 
+            ctx = previous[-1]["context"]
+            if phone_sid:
+                ctx["language"] = call["phone_language"][:2]
             result = workflow.invoke(
-                {**event.model_dump(), "context": previous[-1]["context"]},
+                {**event.model_dump(), "context": ctx},
                 config={"configurable": {"thread_id": str(call_id)}},
                 context=Schedule(db, call["visit_id"]),
             )

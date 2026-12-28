@@ -38,6 +38,11 @@ CREATE TABLE IF NOT EXISTS calls (
 
 CREATE UNIQUE INDEX IF NOT EXISTS one_active_call ON calls (visit_id) WHERE NOT closed;
 
+ALTER TABLE calls ADD COLUMN IF NOT EXISTS twilio_sid text UNIQUE;
+ALTER TABLE calls ADD COLUMN IF NOT EXISTS phone_status text;
+ALTER TABLE calls ADD COLUMN IF NOT EXISTS phone_language text;
+ALTER TABLE calls ADD COLUMN IF NOT EXISTS phone_key text;
+
 CREATE TABLE IF NOT EXISTS call_responses (
     call_id uuid REFERENCES calls,
     turn integer CHECK (turn >= 0),

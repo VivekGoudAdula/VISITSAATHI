@@ -14,6 +14,8 @@ from app.main import create_app
 def offline(monkeypatch):
     """The suite must never send test data to live services."""
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("SARVAM_API_KEY", raising=False)
+    monkeypatch.setenv("LIVE_CALLS_ENABLED", "false")
     monkeypatch.setenv("LANGSMITH_TRACING", "false")
 
 

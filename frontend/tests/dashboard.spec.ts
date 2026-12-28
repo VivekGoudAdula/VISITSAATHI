@@ -17,6 +17,8 @@ test('search, filter, paginate, resume a bilingual call and approve a move', asy
   await expect(page.locator('.item')).toHaveCount(1)
   await page.getByLabel('Filter by status').selectOption('Pending')
   await button(page, 'Start simulation').click()
+  await expect(page.locator('.voice')).toContainText('Set SARVAM_API_KEY')
+  await expect(button(page, 'Record reply')).toBeDisabled()
   await page.locator('.choices button').filter({hasText: 'Confirm'}).click()
   await send(page, 'What is the inspection fee?')
   await expect(page.getByRole('log')).toContainText('₹299')
@@ -73,4 +75,38 @@ test('mobile handoff, urgent opt-out and isolated scenario run', async ({page}) 
   await expect(page.getByRole('log')).toContainText('burning smell')
   await expect(page.getByRole('dialog').getByText('Start simulation')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+})
+
+test('browser voice reviews the transcript and requires a separate phone confirmation', async ({page}) => {
+  await page.addInitScript(() => {
+    const context = new AudioContext()
+    const out = context.createMediaStreamDestination()
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {value: async () => {
+      await context.resume()
+      return out.stream
+    }})
+    HTMLMediaElement.prototype.play = async function () { this.dispatchEvent(new Event('ended')) }
+  })
+  await page.route('**/api/voice/*', route => route.fulfill({json: {
+    sarvam: true, phone: {enabled: true, suffix: '0112', live: false},
+  }}))
+  await page.route('**/api/voice/*/speak/*', route => route.fulfill({contentType: 'audio/wav', body: 'mock'}))
+  await page.route('**/api/voice/transcribe', route => {
+    expect(route.request().headers()['content-type']).toContain('multipart/form-data')
+    return route.fulfill({json: {transcript: 'What is the inspection fee?'}})
+  })
+  await page.goto('/')
+  await row(page, 'Adil').click()
+  await button(page, 'Start simulation').click()
+  await button(page, 'Call my phone').click()
+  await expect(page.locator('.dial')).toContainText('0112')
+  await expect(button(page, 'Confirm call')).toBeVisible()
+  await button(page, 'Call my phone').click()
+  await button(page, 'Listen').click()
+  await button(page, 'Record reply').click()
+  await button(page, 'Stop recording').click()
+  await expect(page.getByLabel('Customer reply')).toHaveValue('What is the inspection fee?')
+  await expect(page.locator('.mine')).toHaveCount(0)
+  await button(page, 'Send reply').click()
+  await expect(page.getByRole('log')).toContainText('₹299')
 })

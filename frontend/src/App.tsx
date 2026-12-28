@@ -88,8 +88,8 @@ export default function App() {
         </div>)}
       </nav>
       <div className="side-bottom">
-        <div className="mode"><Radio /><strong>Simulation mode</strong>
-          <p>Mock visits only. No real phone calls are placed.</p>
+        <div className="mode"><Radio /><strong>Demo workspace</strong>
+          <p>Mock visits. Live calls only to your verified phone.</p>
         </div>
         <div className="profile"><b>VG</b><span>Vivek Goud<small>Dispatcher</small></span></div>
       </div>

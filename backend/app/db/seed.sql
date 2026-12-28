@@ -29,3 +29,15 @@ INSERT INTO waiting_list (id, customer_id, appliance, slot_start) VALUES
     (1, 11, 'Washer', '09:00'), (2, 12, 'Refrigerator', '14:00'),
     (3, 13, 'AC', '11:00'), (4, 14, 'Microwave', '16:00')
 ON CONFLICT (id) DO NOTHING;
+
+-- Keep an untouched mock board current across restarts. Never move a worked visit.
+WITH refreshed AS (
+    UPDATE visits SET visit_date = (now() AT TIME ZONE 'Asia/Kolkata')::date + 1
+    WHERE id BETWEEN 1 AND 10 AND status = 'pending'
+      AND visit_date <= (now() AT TIME ZONE 'Asia/Kolkata')::date
+      AND NOT EXISTS (SELECT 1 FROM calls)
+      AND NOT EXISTS (SELECT 1 FROM visits WHERE status <> 'pending' OR id > 10)
+    RETURNING visit_date
+)
+UPDATE waiting_list SET visit_date = (SELECT visit_date FROM refreshed LIMIT 1)
+WHERE id BETWEEN 1 AND 4 AND assigned_visit_id IS NULL AND EXISTS (SELECT 1 FROM refreshed);

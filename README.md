@@ -1,6 +1,6 @@
 # VisitSaathi
 
-VisitSaathi confirms repair visits, collects details in English, Hindi or Hinglish and builds tomorrow's technician schedule. Three LangGraph agents share a FastAPI session. The local simulator starts with 10 fictional reservations, 3 technicians and 4 waitlisted customers. No phone calls are placed.
+VisitSaathi confirms repair visits, collects details in English, Hindi or Hinglish and builds tomorrow's technician schedule. Three LangGraph agents share a FastAPI session. The dashboard starts with 10 fictional reservations, 3 technicians and 4 waitlisted customers. Try a text simulation, use Sarvam browser voice or opt in to one verified demo phone through Twilio.
 
 ![VisitSaathi dispatch overview with the visit queue and call simulator](docs/dashboard.png)
 
@@ -49,6 +49,27 @@ On a fresh seed, choose visit 1 and try these replies in sequence.
 | `फ्रिज ठंडा नहीं कर रहा है, मंदिर के पास, दो से चार बजे` | All three fields and a read-back of 14:00–16:00 |
 | `2`, then `4 to 6 pm` | Correct just the time and keep the landmark and problem |
 | `1` | Move Asha to 16:00 with Suman and fill Vikram's freed 14:00 slot with Raj |
+
+### Browser voice and live demo
+
+Keep credentials in the repository root `.env` file. Copy [.env.example](.env.example) only for a new setup. Restart both Python services after editing it.
+
+* **Browser voice** uses `SARVAM_API_KEY` for [Sarvam speech recognition and playback](https://docs.sarvam.ai/api-reference/authentication). Start a simulation, press **Listen** to hear the latest prompt or **Record reply** to use your microphone. Stop the recording, review the transcript and press **Send reply**. The browser sends audio to the backend for transcription. VisitSaathi stores the submitted conversation and discards the audio.
+* **Phone demo** uses `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` and `VERIFIED_PHONE_NUMBER`. Use international numbers starting with +. Verify your own destination under Twilio Verified Caller IDs. Set `LIVE_CALLS_ENABLED=true` to enable the button. The server checks the destination with Twilio before every dial. A mock customer's phone number can never be selected. [Twilio trial restrictions](https://www.twilio.com/docs/usage/trials/try-out-voice) apply.
+
+For phone calls only, keep the dashboard and API running. Start the callback service and then [ngrok](https://ngrok.com/docs/gateway/agent/api) in two more terminals at the repository root. Configure your ngrok account token once on your own machine.
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.webhooks:app --app-dir backend --host 127.0.0.1 --port 8001 --no-access-log
+```
+
+```powershell
+ngrok http http://127.0.0.1:8001 --inspect=false
+```
+
+Leave `PUBLIC_BASE_URL` blank for local ngrok. It is the HTTPS address Twilio uses to send keypad presses, speech results and call status back to VisitSaathi. The backend discovers it on port 4040. A manually configured HTTPS origin overrides discovery. Expose only port 8001, which checks Twilio signatures. Keep the dashboard and operator API on localhost.
+
+Start a fresh simulation. Before sending any reply, choose **Call my phone**, check the last four digits, choose the language and press **Confirm call**. This uses Twilio minutes. Use the keypad for the menu and speak the visit details. The phone uses Twilio speech and keypad input. Both channels use the same agent and visit records. An opt-out on the demo phone suppresses calls across visits. Stop ngrok when done.
 
 ### Extraction modes
 
@@ -125,7 +146,7 @@ db.transcripts.find(
 
 - **PostgreSQL** keeps the [relational schema](backend/app/db/schema.sql), contact preferences, visit status, attempts and turn history. Row locks and unique indexes protect active calls, turn numbers and technician slots.
 - **MongoDB** stores one transcript document per turn with the extracted JSON, FAQ evidence and handoff flags. PostgreSQL checkpoints the same turn context for restart and retry. If a MongoDB write fails, the next call action or startup retries the copy using the same document ID.
-- The [mock seed](backend/app/db/seed.sql) sets dates relative to tomorrow in India when first loaded. Database volumes persist across restarts. Running the seed again preserves existing visits and opt-outs.
+- The [mock seed](backend/app/db/seed.sql) sets dates relative to tomorrow in India. An untouched demo rolls forward on startup when stale. Once a conversation starts, dates and decisions persist across restarts.
 
 Use `docker compose stop` to stop both services. Local defaults are in [.env.example](.env.example). For optional LangSmith traces, copy it to `.env`, set your key and enable tracing for mock conversations only. Keep this development API local.
 
@@ -152,6 +173,6 @@ Set-Location backend
 ..\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Run `tests/test_dispatch.py::test_eight_assignment_cases` with pytest for the [eight assignment scenarios](docs/scenarios.md). Each database test uses a fresh seed. For tests without Docker, append `--ignore=tests/test_api.py --ignore=tests/test_dispatch.py` to the pytest command. Tests use a mock HTTP transport for Groq, including timeout and malformed-output cases. A real provider check requires a configured key and the simulator.
+Run `tests/test_dispatch.py::test_eight_assignment_cases` with pytest for the [eight assignment scenarios](docs/scenarios.md). Each database test uses a fresh seed. For tests without Docker, append `--ignore=tests/test_api.py --ignore=tests/test_dispatch.py --ignore=tests/test_voice.py` to the pytest command. Tests simulate Groq, Sarvam and Twilio responses. The [voice tests](backend/tests/test_voice.py) exercise signed callbacks, duplicate turns, missed calls and opt-outs without dialing.
 
 [Implementation plan](docs/implementation-plan.md) · [Booking platform integration design (PDF)](output/pdf/visit-saathi-integration.pdf)

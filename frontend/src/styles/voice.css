@@ -1,0 +1,18 @@
+.voice { padding: 9px 20px; background: #fafaff; border-block: 1px solid var(--line); font-size: 12px }
+.voice-bar { display: flex; flex-wrap: wrap; gap: 7px 14px; color: #553bc6 }
+.voice-bar button { font-weight: 570; gap: 5px; min-height: 28px }
+.voice-bar button:last-child:not(:first-child) { margin-left: auto }
+.voice-bar svg { width: 16px; height: 16px }
+.voice small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.6; overflow-wrap: anywhere }
+.dial { padding: 9px 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; line-height: 1.5 }
+.dial span { width: 100% }
+.dial select { padding: 7px; border: 1px solid var(--line); border-radius: 7px; background: white }
+.dial button { min-height: 32px; font-size: 12px }
+.modal-body { overflow-y: auto }
+.modal-body .log { flex-shrink: 1 }
+.controls fieldset { padding: 0; margin: 0; min-width: 0; border: 0 }
+@media(max-width: 510px) {
+  .voice { padding-inline: 12px }
+  .voice-bar { gap: 5px 10px; font-size: 11.5px }
+  .voice-bar button { gap: 3px }
+}

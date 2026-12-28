@@ -3,6 +3,8 @@ import { AudioLines, ChevronDown, Phone, Send } from 'lucide-react'
 import { historyFor, replyTo, startCall, type Turn, type Visit } from './api'
 import { canStart, pretty, status, timeRange, visitCode } from './display'
 import Modal from './Modal'
+import VoiceControls from './VoiceControls'
+import './styles/voice.css'
 
 const controls: Record<string, string[][]> = {
   menu: [['1','Confirm'], ['2','Cancel'], ['3','Reschedule'], ['7','Wrong key'], ['no_answer','No answer']],
@@ -16,6 +18,7 @@ export default function Simulator({visit, autoStart, close}: {visit: Visit, auto
   const [turns, setTurns] = useState<Turn[]>([])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(true)
+  const [voiceBusy, lock] = useState(false)
   const [error, setError] = useState('')
   const [inspect, toggle] = useState(false)
   const log = useRef<HTMLDivElement>(null)
@@ -54,11 +57,11 @@ export default function Simulator({visit, autoStart, close}: {visit: Visit, auto
   }, [turns])
 
   function send(reply: string) {
-    if (!last || !live || busy || !reply.trim()) return
+    if (!last || !live || busy || voiceBusy || !reply.trim()) return
     request(async () => [...turns, await replyTo(last, reply.trim())])
   }
 
-  return <Modal title="Call simulator" close={close} busy={busy}>
+  return <Modal title="Visit call" close={close} busy={busy}>
     <div className="identity">
       <span>{visit.customer} · {visit.appliance}</span>
       <small>{visitCode(visit.id)} · {visit.technician} · {timeRange(visit.slot_start)}</small>
@@ -69,7 +72,7 @@ export default function Simulator({visit, autoStart, close}: {visit: Visit, auto
         {turn.message && <div className="agent"><AudioLines/><span className="bubble">{turn.message}</span></div>}
         {turn.context.faq_id && <small>FAQ · {pretty(turn.context.faq_id)}</small>}
       </div>)}
-      {!busy && !last && <p>{visit.reason ?? 'Ready to simulate this visit. No phone call will be placed.'}</p>}
+      {!busy && !last && <p>{visit.reason ?? 'Start a simulation for text, browser voice or a verified phone call. Dialing requires confirmation.'}</p>}
       {busy && <small>Processing…</small>}
       {ctx?.decision && <div className="decision">
         <strong>{pretty(last!.outcome)}</strong>
@@ -85,7 +88,9 @@ export default function Simulator({visit, autoStart, close}: {visit: Visit, auto
       </button>
       {inspect && <pre>{JSON.stringify(ctx, null, 2)}</pre>}
     </div>}
-    {live ? <div className="controls">
+    {last && <VoiceControls key={last.call_id} last={last} busy={busy} editable={!!live}
+      draft={text} write={setText} update={setTurns} lock={lock}/>}
+    {live ? <div className="controls"><fieldset disabled={voiceBusy}>
       <div className="choices">
         {keys.map(([key, label]) => <button key={key} disabled={busy} onClick={() => send(key)}>
           {key.length === 1 && <b>{key}</b>}{label}</button>)}
@@ -96,7 +101,7 @@ export default function Simulator({visit, autoStart, close}: {visit: Visit, auto
           value={text} onChange={e => setText(e.target.value)} />
         <button className="primary" aria-label="Send reply" disabled={!text.trim() || busy}><Send /></button>
       </form>
-    </div> : !busy && <div className="controls">
+    </fieldset></div> : !busy && <div className="controls">
       {canRetry ? <button className="primary" onClick={() => request(begin)}><Phone/>{last ? 'Retry simulation' : 'Start simulation'}</button>
         : <button className="primary" onClick={close}>{last ? 'Back to dashboard' : status(visit) + ' · Close'}</button>}
     </div>}
